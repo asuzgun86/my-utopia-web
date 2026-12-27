@@ -1289,7 +1289,7 @@ function vCompass(){
   const isCoco=c&&c.snapshot&&/cococay/i.test((c.snapshot.where||'')+' '+(c.snapshot.date||''));
   const ph=isCoco&&files.cococay?{src:files.cococay.path,label:'Perfect Day at CocoCay · Coco Beach Club'}:files.ship?{src:files.ship.path,label:'Utopia of the Seas'}:null;
   return `${ph?`<div class="hero-photo"><img src="data/${esc(ph.src)}" alt="${esc(ph.label)}"><span>${esc(ph.label)}</span></div>`:''}${compassDayChips()}<div><div class="eyebrow">Cruise Compass</div><h1 class="sec-title">${c&&c.snapshot?'Day '+esc(c.snapshot.day)+' · '+esc(c.snapshot.where):'Today on board'}</h1>${c&&c.snapshot?`<div class="note">${esc(c.snapshot.date)}</div>`:''}</div>
-   ${c&&c.snapshot?`<div class="tags">${c.snapshot.dress?`<span class="tag oc">Dress code: ${esc(c.snapshot.dress)}</span>`:''}${c.snapshot.forecast?`<span class="tag pref">${esc(c.snapshot.forecast)}${c.snapshot.temp?' · '+esc(c.snapshot.temp):''}</span>`:''}${c.snapshot.sunrise?`<span class="tag pref">Sunrise ${esc(c.snapshot.sunrise)} · Sunset ${esc(c.snapshot.sunset)}</span>`:''}</div>`:''}
+   ${c&&c.snapshot?`<div class="tags">${c.snapshot.dress?`<span class="tag oc">Dress code: ${esc(c.snapshot.dress)}</span>`:''}${c.snapshot.forecast?`<span class="tag pref">${esc(c.snapshot.forecast)}${c.snapshot.temp?' · '+esc(c.snapshot.temp):''}</span>`:''}${c.snapshot.sunrise?`<span class="tag pref">Sunrise ${esc(c.snapshot.sunrise)} · Sunset ${esc(c.snapshot.sunset)}</span>`:''}${c.snapshot.gangway?`<span class="tag pref">Gangway ${esc(c.snapshot.gangway)}</span>`:''}${c.snapshot.allAboard?`<span class="tag al">All aboard ${esc(c.snapshot.allAboard)}</span>`:''}${c.snapshot.note?`<span class="tag wa">${esc(c.snapshot.note)}</span>`:''}</div>`:''}
    ${c&&c.highlights&&c.highlights.length?`<div class="card"><h2>Highlights</h2>${c.highlights.map(h=>`<div class="event"><b>${esc(h.title)}</b><small>${esc(h.where)}</small></div>`).join('')}</div>`:'<div class="banner">No Compass uploaded for this voyage yet.</div>'}
    ${files.compass&&files.compass.pages===0?'':pdfCard('compass','Full Cruise Compass',files.compass)}
    ${pdfCard('shows','Shows & parties at a glance',files.shows)}`;
@@ -1865,7 +1865,7 @@ function hwChart(R,id){
   const min=isRev?0:Math.floor(Math.min(...all)-1.5), max=isRev?Math.max(...all)*1.15:Math.min(101,Math.ceil(Math.max(...all)+0.8));
   const y=v=>P.t+(H-P.t-P.b)*(1-(v-min)/((max-min)||1));
   const fmt=v=>isRev?'$'+Math.round(v):v.toFixed(1);
-  const col=r=>{ const v=r[key]; if(v==null) return 'soft'; if(isRev) return r.rt!=null&&v>=r.rt?'ok':'warn'; if(key==='food') return r.ft!=null&&v>=r.ft?'ok':'warn'; return v>=97.5?'b-gold':v>=97?'b-yellow':'b-red'; };
+  const col=r=>{ const v=r[key]; if(v==null) return 'soft'; if(isRev) return r.rt==null?'base':v>=r.rt?'ok':'warn'; if(key==='food') return r.ft!=null&&v>=r.ft?'ok':'warn'; return v>=97.5?'b-gold':v>=97?'b-yellow':'b-red'; };
   let g=''; const ticks=4; for(let k=0;k<=ticks;k++){ const v=min+(max-min)*k/ticks; g+=`<line x1="${P.l}" x2="${W-P.r}" y1="${y(v)}" y2="${y(v)}" class="grid"/><text x="${P.l-4}" y="${y(v)+3.5}" text-anchor="end">${isRev?'$'+Math.round(v):v.toFixed(0)}</text>`; }
   // team average line
   let path=''; R.forEach((r,i)=>{ const a=avgs[i]; if(a==null) return; const x=P.l+i*bw+bw/2; path+=(path?'L':'M')+x+' '+y(a); });
@@ -1894,7 +1894,7 @@ function hwDashCard(id,title){
   const aS=mean(R.map(r=>r.svc)), aF=mean(R.map(r=>r.food)), aR=mean(R.map(r=>r.rev)), aT=mean(R.map(r=>r.rt));
   const h=Math.floor(R.length/2), tr=(k)=>{ const a=mean(R.slice(0,h).map(r=>r[k])), b=mean(R.slice(h).map(r=>r[k])); return a==null||b==null?null:b-a; };
   const tS=tr('svc'), tR=tr('rev');
-  const hit=R.filter(r=>r.rev!=null&&r.rt!=null&&r.rev>=r.rt).length, nR=R.filter(r=>r.rev!=null).length;
+  const hit=R.filter(r=>r.rev!=null&&r.rt!=null&&r.rev>=r.rt).length, nR=R.filter(r=>r.rev!=null&&r.rt!=null).length;
   const last=[...R].reverse().find(r=>r.svc!=null); const lr=last?hwRank(last.v,'svc',id):null;
   const arrow=(t,dp,money)=>t==null?'':`<small class="${t>=0?'up':'down'}">${t>=0?'▲':'▼'} ${money?usd(Math.abs(t)):Math.abs(t).toFixed(dp)} trend</small>`;
   const tile=(k,label,val,sub,cls)=>`<button class="hwtile ${hwView===k?'on':''}" data-hwview="${k}"><small>${label}</small><b class="${cls||''}">${val}</b>${sub}</button>`;
@@ -1911,7 +1911,7 @@ function hwSpark(id){ const R=hwSeries(id).slice(-8).filter(r=>r.svc!=null); if(
 let hwSort='svc';
 function hwTableCard(){
   const hws=Object.values((D.built&&D.built.crew)||{}).filter(c=>c.role==='Head Waiter'); if(!hws.length) return '';
-  const L=hws.map(h=>{ const R=hwSeries(h.id); return {h,n:R.length,svc:mean(R.map(r=>r.svc)),rev:mean(R.map(r=>r.rev)),ls:[...R].reverse().find(r=>r.svc!=null),lr:[...R].reverse().find(r=>r.rev!=null),hit:R.filter(r=>r.rev!=null&&r.rt!=null&&r.rev>=r.rt).length,nr:R.filter(r=>r.rev!=null).length}; }).filter(o=>o.n);
+  const L=hws.map(h=>{ const R=hwSeries(h.id); return {h,n:R.length,svc:mean(R.map(r=>r.svc)),rev:mean(R.map(r=>r.rev)),ls:[...R].reverse().find(r=>r.svc!=null),lr:[...R].reverse().find(r=>r.rev!=null),hit:R.filter(r=>r.rev!=null&&r.rt!=null&&r.rev>=r.rt).length,nr:R.filter(r=>r.rev!=null&&r.rt!=null).length}; }).filter(o=>o.n);
   if(!L.length) return '';
   L.sort((a,b)=>hwSort==='rev'?(b.rev??-1)-(a.rev??-1):hwSort==='name'?a.h.name.localeCompare(b.h.name):(b.svc??-1)-(a.svc??-1));
   return `<div class="card" style="border-color:var(--sea)"><div class="head-row"><h2>Head waiter dashboard</h2><span class="note">Last 8 cruises · tap a name for charts</span></div>
