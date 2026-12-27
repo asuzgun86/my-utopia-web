@@ -900,7 +900,26 @@ function riskCard(r,i){
    <div class="tags">${chg}${Object.entries(r.cats).map(([k,n])=>`<span class="tag ${['Rudeness','Security','Service Failure','Food Quality','Slow Service'].includes(k)?'al':'pref'}">${esc(k)}${n>1?' ×'+n:''}</span>`).join('')}</div>
    ${open?`<div class="glog-sub">${r.rel.map(l=>`<div><small>${esc(l.d)} · ${esc(l.s)} · +${l.sc}</small><br><b>${esc(l.c)}</b>${l.x?'<br>'+esc(l.x):''}</div>`).join('')}</div>`:`<div class="note">Tap for ${r.rel.length} risk log${r.rel.length>1?'s':''}</div>`}</div>`;
 }
-function guestModeBar(){ return canSeeLog()?`<div class="chips seg">${[['guests','Guests'],['log','Guest log']].concat(D.risk?[['risk','Guest risk']]:[]).map(([k,l])=>`<button class="chip" data-gmode="${k}" aria-pressed="${gMode===k}">${l}</button>`).join('')}</div>`:''; }
+/* ---------- one night show: MyTime cabins seated on one night only ---------- */
+let oHw=null, oQ='';
+function vOns(){
+  const O=D.guestlog.ons, hw=me&&me.role==='Head Waiter', mine=hw?O.rows.filter(r=>r.h===me.name).length:0;
+  const sel=oHw===null?(mine?me.name:''):oHw, q=oQ.toLowerCase();
+  const rk=c=>D.risk?D.risk.rows.find(r=>r.cabin===c):null, cnt={}; O.rows.forEach(r=>cnt[r.h]=(cnt[r.h]||0)+1);
+  const base=O.rows.filter(r=>!sel||r.h===sel).map(r=>({...r,k:rk(r.c),l:logsForCabin(r.c)}));
+  const L=base.filter(r=>!q||(/^\d+$/.test(q)?(r.c.startsWith(q)||String(r.t)===q):(r.g.join(' ')+' '+r.w+' '+r.h).toLowerCase().includes(q))).sort((a,b)=>((b.k?b.k.score:0)-(a.k?a.k.score:0))||a.t-b.t||a.c-b.c);
+  const chip=(v,l,n)=>`<button class="chip" data-ohw="${esc(v)}" aria-pressed="${sel===v}">${esc(l)}<span class="tn">${n}</span></button>`;
+  return `<div><div class="eyebrow">MyTime Dining · seating log to day ${O.upto}</div><h1 class="sec-title">One night show</h1>
+    <div class="note">MyTime cabins seated on night ${O.night} only, up to day ${O.upto}. "Has own table" means the dining manifest gives them a fixed table, so check there first. ${hw&&!mine?'None were at your station, so the whole list is shown.':''}</div></div>
+   <div class="stats"><div class="stat"><b>${base.length}</b><small>Cabins</small></div><div class="stat"><b>${base.reduce((a,r)=>a+r.g.length,0)}</b><small>Guests</small></div><div class="stat"><b class="rred">${base.filter(r=>r.l.some(l=>/^Problem/i.test(l.cat))).length}</b><small>With a problem log</small></div></div>
+   <div class="chips wrapc">${chip('','All',O.rows.length)}${Object.entries(cnt).sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0])).map(([h,n])=>chip(h,h,n)).join('')}</div>
+   <input class="inp" id="oQ" type="search" placeholder="Cabin, table, guest or waiter" value="${esc(oQ)}" aria-label="Search one night show">
+   ${L.map(r=>`<div class="card gtable"><div class="ghead"><b>Cabin ${esc(r.c)} ${r.k?rPill(r.k.lvl):''}</b><span class="note">Table ${r.t} · ${r.g.length} guest${r.g.length>1?'s':''}</span></div>
+     <div class="guest"><div class="nm"><b>${esc(r.g.join(', '))}</b><small>${esc(r.h)} · waiter ${esc(r.w)}${r.a?' · assistant '+esc(r.a):''}</small></div>
+     ${r.l.length||r.x||r.m?`<div class="tags">${r.x?'<span class="tag pref">Table outside MyTime</span>':''}${r.m?`<span class="tag wa">Has own table ${esc(r.m)}</span>`:''}${r.l.some(l=>/Follow Up Required/i.test(l.st))?'<span class="tag al">Follow-up open</span>':''}${r.l.length?`<button class="tag oc logbtn" data-logcab="${esc(r.c)}">Guest log · ${r.l.length}</button>`:''}</div>`:''}</div></div>`).join('')||'<div class="banner">No cabins match.</div>'}
+   <div class="note">Waiter and head waiter are the ones on the voyage station list for that table.</div>`;
+}
+function guestModeBar(){ return canSeeLog()?`<div class="chips seg">${[['guests','Guests'],['log','Guest log']].concat(D.risk?[['risk','Guest risk']]:[]).concat(D.guestlog.ons?[['ons','One night']]:[]).map(([k,l])=>`<button class="chip" data-gmode="${k}" aria-pressed="${gMode===k}">${l}</button>`).join('')}</div>`:''; }
 const MONI={Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
 function isToday(label){ const m=String(label).match(/(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/); if(!m) return false; const d=new Date(); return d.getDate()===+m[1]&&d.getMonth()===MONI[m[2]]; }
 function myGuestTables(m){
@@ -917,6 +936,7 @@ function guestRow(g){
    ${(ev||dt||g.tier||g.k||g.udp||g.sm)?`<div class="tags">${dt}${ev}${g.tier?`<span class="tag pref">${esc(g.tier)}</span>`:''}${g.k?'<span class="tag pref">Child</span>':''}${g.udp?'<span class="tag ok">Unlimited Dining</span>':''}${g.sm&&!(g.d||[]).includes(g.sm)?`<span class="tag wa">Special meal: ${esc(g.sm)}</span>`:''}</div>`:''}${g.acc?`<div class="note" style="color:var(--warn)">♿ ${esc(g.acc)}</div>`:''}${(()=>{const n=logsForCabin(g.c).filter(l=>l.t).length; return n?`<button class="tag oc logbtn" data-logcab="${esc(g.c)}">Guest log · ${n} for cabin ${esc(g.c)}</button>`:'';})()}</div>`;
 }
 function vGuests(){
+  if(canSeeLog()&&gMode==='ons'&&D.guestlog.ons) return guestModeBar()+vOns();
   if(canSeeLog()&&gMode==='risk'&&D.risk) return guestModeBar()+vRisk();
   if(canSeeLog()&&(gMode==='log'||!D.guests)) return guestModeBar()+vGuestLog();
   if(!D.guests) return '<div class="banner">No guest list uploaded for this voyage.</div>';
@@ -1985,6 +2005,7 @@ document.addEventListener('click',e=>{
   if(b.dataset.wf){ const v=b.dataset.wf; if(v.startsWith('group:')) wF.group=v.slice(6); else wF[v]=!wF[v]; return render(); }
   if(b.dataset.pdf){ const k=b.dataset.pdf; pdfOpen[k]=!pdfOpen[k]; return render(); }
   if(b.dataset.gf){ gF=b.dataset.gf; return render(); }
+  if(b.dataset.ohw!==undefined){ oHw=b.dataset.ohw; return render(); }
   if(b.dataset.gmode){ gMode=b.dataset.gmode; return render(); }
   if(b.dataset.rlv){ rLv=b.dataset.rlv; rShow=40; rOpen=null; return render(); }
   if(b.dataset.rhw){ rHw=b.dataset.rhw; rShow=40; rOpen=null; render(); return scrollTo(0,0); }
@@ -2026,7 +2047,7 @@ document.addEventListener('click',e=>{
   if(b.id==='asBtn'){ const id=$('asId').value.trim(); const c=(Object.keys(MG.parts).length?previewBuilt():D.built).crew[id]; if(!c){MG.err='Crew ID not found.';return render();} return login(id,true); }
 });
 document.addEventListener('change',e=>{ if(e.target.id==='rHw'){ rHw=e.target.value==='ALL'?null:e.target.value; rShow=40; rOpen=null; render(); } });
-document.addEventListener('input',e=>{ if(e.target.id==='rQ'){ rQ=e.target.value.trim(); rOpen=null; const pos=e.target.selectionStart; render(); const i=$('rQ'); if(i){i.focus(); i.setSelectionRange(pos,pos);} return; } if(e.target.id==='lQ'){ lQ=e.target.value.trim().toLowerCase(); lOpen=null; const pos=e.target.selectionStart; render(); const i=$('lQ'); if(i){i.focus(); i.setSelectionRange(pos,pos);} return; } if(e.target.id==='gQ'){ gQ=e.target.value.trim().toLowerCase(); const pos=e.target.selectionStart; render(); const i=$('gQ'); if(i){i.focus(); i.setSelectionRange(pos,pos);} return; } if(e.target.id==='teamQ'){ teamQ=e.target.value.trim().toLowerCase(); const pos=e.target.selectionStart; render(); const i=$('teamQ'); if(i){i.focus(); i.setSelectionRange(pos,pos);} return; } if(e.target.id==='wineQ'){ wF.q=e.target.value.trim().toLowerCase(); const pos=e.target.selectionStart; render(); const i=$('wineQ'); if(i){i.focus(); i.setSelectionRange(pos,pos);} } });
+document.addEventListener('input',e=>{ if(e.target.id==='oQ'){ oQ=e.target.value.trim(); const pos=e.target.selectionStart; render(); const i=$('oQ'); if(i){i.focus(); i.setSelectionRange(pos,pos);} return; } if(e.target.id==='rQ'){ rQ=e.target.value.trim(); rOpen=null; const pos=e.target.selectionStart; render(); const i=$('rQ'); if(i){i.focus(); i.setSelectionRange(pos,pos);} return; } if(e.target.id==='lQ'){ lQ=e.target.value.trim().toLowerCase(); lOpen=null; const pos=e.target.selectionStart; render(); const i=$('lQ'); if(i){i.focus(); i.setSelectionRange(pos,pos);} return; } if(e.target.id==='gQ'){ gQ=e.target.value.trim().toLowerCase(); const pos=e.target.selectionStart; render(); const i=$('gQ'); if(i){i.focus(); i.setSelectionRange(pos,pos);} return; } if(e.target.id==='teamQ'){ teamQ=e.target.value.trim().toLowerCase(); const pos=e.target.selectionStart; render(); const i=$('teamQ'); if(i){i.focus(); i.setSelectionRange(pos,pos);} return; } if(e.target.id==='wineQ'){ wF.q=e.target.value.trim().toLowerCase(); const pos=e.target.selectionStart; render(); const i=$('wineQ'); if(i){i.focus(); i.setSelectionRange(pos,pos);} } });
 document.addEventListener('input',e=>{ const t=e.target; if(t.id==='polQ'||t.id==='spQ'||t.dataset&&t.dataset.pg){ if(t.id==='polQ') polQ=t.value; else if(t.id==='spQ') spQ=t.value; else polGen={...polGen,[t.dataset.pg]:t.value}; const id=t.id, pos=t.selectionStart; render(); const i=$(id); if(i){ i.focus(); try{i.setSelectionRange(pos,pos)}catch(x){} } } });
 document.addEventListener('change',e=>{ if(e.target.id==='nightSel'){ mNight=+e.target.value; render(); } });
 
